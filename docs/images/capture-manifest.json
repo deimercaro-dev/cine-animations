@@ -1,0 +1,133 @@
+{
+  "capturedAt": "2026-08-31T10:38:39.600Z",
+  "baseURL": "http://127.0.0.1:5173",
+  "catalog": "live TMDB / configured catalog",
+  "files": [
+    {
+      "file": "screening-hero.png",
+      "route": "/",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "note": "Live catalog; no authenticated session"
+    },
+    {
+      "file": "screening-trailer.png",
+      "route": "/",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "note": "Live TMDB trailer candidate; external link, no iframe or video playback"
+    },
+    {
+      "file": "screening-spotlight.png",
+      "route": "/",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "note": "Live catalog; no authenticated session"
+    },
+    {
+      "file": "editorial-explorer.png",
+      "route": "/",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "note": "Live catalog; no authenticated session"
+    },
+    {
+      "file": "movie-frames.png",
+      "route": "/",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "note": "Live catalog; no authenticated session"
+    },
+    {
+      "file": "screening-people.png",
+      "route": "/personas",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "note": "Live catalog; no authenticated session"
+    },
+    {
+      "file": "screening-series.png",
+      "route": "/series",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "note": "Live catalog; no authenticated session"
+    },
+    {
+      "file": "screening-login.png",
+      "route": "/acceso",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "note": "Live catalog; no authenticated session"
+    },
+    {
+      "file": "movie-index.png",
+      "route": "/pelicula/969681",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "note": "Live catalog; no authenticated session"
+    },
+    {
+      "file": "seat-selection.png",
+      "route": "/funcion/demo-0-969681-0/asientos",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "note": "Live catalog; no authenticated session"
+    },
+    {
+      "file": "screening-checkout.png",
+      "route": "/checkout/0b3b338e-07ee-42d0-b443-f46336c0c82d",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "note": "Local demo hold; Supabase REST/Auth blocked"
+    },
+    {
+      "file": "screening-ticket.png",
+      "route": "/checkout/0b3b338e-07ee-42d0-b443-f46336c0c82d",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "note": "Local demo purchase; no real payment or remote write"
+    },
+    {
+      "file": "screening-mobile.png",
+      "route": "/",
+      "viewport": {
+        "width": 412,
+        "height": 839
+      },
+      "note": "Live catalog; no authenticated session"
+    },
+    {
+      "file": "screening-seats-mobile.png",
+      "route": "/funcion/demo-0-969681-0/asientos",
+      "viewport": {
+        "width": 412,
+        "height": 839
+      },
+      "note": "Live catalog; no authenticated session"
+    }
+  ]
+}

@@ -4,6 +4,9 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 const GUEST_FAVORITES = 'cine:guest:favorites';
 const GUEST_WATCHLIST = 'cine:guest:watchlist';
+const GUEST_SERIES_WATCHLIST = 'cine:guest:series-watchlist';
+const DEMO_USER = 'cine:demo:user';
+const VIEW_HISTORY = 'cine:view:history';
 
 const readGuest = (key) => {
   try {
@@ -45,14 +48,33 @@ async function mergeGuestCollection(table, key, userId) {
   localStorage.removeItem(key);
 }
 
+async function fetchRemoteSeriesWatchlist(userId) {
+  const { data, error } = await supabase.from('series_watchlist').select('tmdb_id,snapshot,created_at').eq('user_id', userId).order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((row) => ({ ...row.snapshot, id: row.tmdb_id, tmdb_id: row.tmdb_id, media_type: 'tv' }));
+}
+
+async function mergeGuestSeries(userId) {
+  const series = readGuest(GUEST_SERIES_WATCHLIST);
+  if (series.length) {
+    const rows = series.map((item) => ({ user_id: userId, tmdb_id: Number(item.id), snapshot: { ...item, media_type: 'tv' } }));
+    const { error } = await supabase.from('series_watchlist').upsert(rows, { onConflict: 'user_id,tmdb_id' });
+    if (error) throw error;
+  }
+  localStorage.removeItem(GUEST_SERIES_WATCHLIST);
+}
+
 export const useStore = create((set, get) => ({
   currentSection: 'home',
   selectedMovie: null,
   favorites: [],
   watchlist: [],
+  seriesWatchlist: [],
+  history: [],
   movies: [],
   loading: false,
   collectionLoading: false,
+  collectionError: '',
   scrollProgress: 0,
   mousePosition: { x: 0, y: 0 },
   preloaderProgress: 0,
@@ -63,10 +85,12 @@ export const useStore = create((set, get) => ({
   showAuthModal: false,
   showTrailerModal: false,
   trailerMovie: null,
+  trailerOrigin: null,
+  trailerMediaType: 'movie',
 
   setShowAuthModal: (show) => set({ showAuthModal: show }),
-  openTrailer: (movie) => set({ showTrailerModal: true, trailerMovie: movie }),
-  closeTrailer: () => set({ showTrailerModal: false, trailerMovie: null }),
+  openTrailer: (movie, options = {}) => set({ showTrailerModal: true, trailerMovie: movie, trailerOrigin: options.originRect || null, trailerMediaType: options.mediaType || movie?.media_type || 'movie' }),
+  closeTrailer: () => set({ showTrailerModal: false, trailerMovie: null, trailerOrigin: null, trailerMediaType: 'movie' }),
   setSection: (section) => set({ currentSection: section }),
   setSelectedMovie: (movie) => set({ selectedMovie: movie }),
   clearSelectedMovie: () => set({ selectedMovie: null }),
@@ -75,18 +99,29 @@ export const useStore = create((set, get) => ({
   setPreloaderProgress: (progress) => set({ preloaderProgress: progress }),
   setPreloaderDone: () => set({ isPreloaderDone: true }),
   setMovies: (movies) => set({ movies }),
+  recordMovieView: (movie) => {
+    const current = readGuest(VIEW_HISTORY).filter((item) => String(item.id) !== String(movie.id));
+    const next = [{ ...movie, viewedAt: new Date().toISOString() }, ...current].slice(0, 30);
+    writeGuest(VIEW_HISTORY, next);
+    set({ history: next });
+  },
 
   loadCollections: async (userId = get().user?.id) => {
-    set({ collectionLoading: true });
+    set({ collectionLoading: true, collectionError: '' });
     try {
       if (userId && supabase) {
-        const [favorites, watchlist] = await Promise.all([
+        const results = await Promise.allSettled([
           fetchRemoteCollection('user_favorites', userId),
           fetchRemoteCollection('user_watchlist', userId),
+          fetchRemoteSeriesWatchlist(userId),
         ]);
-        set({ favorites, watchlist });
+        if (get().user?.id !== userId) return;
+        const keys = ['favorites', 'watchlist', 'seriesWatchlist'];
+        const localKeys = [GUEST_FAVORITES, GUEST_WATCHLIST, GUEST_SERIES_WATCHLIST];
+        const collections = Object.fromEntries(results.map((result, index) => [keys[index], [...new Map([...(result.status === 'fulfilled' ? result.value : get()[keys[index]]), ...readGuest(localKeys[index])].map((item) => [String(item.id), item])).values()]]));
+        set({ ...collections, collectionError: results.some((result) => result.status === 'rejected') ? 'Parte de tu colección no pudo sincronizarse. Tus elementos locales se conservan; puedes reintentar.' : '' });
       } else {
-        set({ favorites: readGuest(GUEST_FAVORITES), watchlist: readGuest(GUEST_WATCHLIST) });
+        set({ favorites: readGuest(GUEST_FAVORITES), watchlist: readGuest(GUEST_WATCHLIST), seriesWatchlist: readGuest(GUEST_SERIES_WATCHLIST) });
       }
     } finally {
       set({ collectionLoading: false });
@@ -95,25 +130,37 @@ export const useStore = create((set, get) => ({
 
   initializeApp: async () => {
     if (!supabase) {
+      const demoUser = readGuest(DEMO_USER);
+      set({ user: demoUser?.id ? demoUser : null, session: demoUser?.id ? { user: demoUser } : null });
       await get().loadCollections();
-      set({ authReady: true });
+      set({ authReady: true, history: readGuest(VIEW_HISTORY) });
       return;
     }
     const { data } = await supabase.auth.getSession();
     const session = data.session;
     set({ session, user: publicUser(session?.user) });
     if (session?.user) {
-      await Promise.all([
+      await Promise.allSettled([
         mergeGuestCollection('user_favorites', GUEST_FAVORITES, session.user.id),
         mergeGuestCollection('user_watchlist', GUEST_WATCHLIST, session.user.id),
+        mergeGuestSeries(session.user.id),
       ]);
     }
     await get().loadCollections(session?.user?.id);
-    set({ authReady: true });
+    set({ authReady: true, history: readGuest(VIEW_HISTORY) });
     if (!get().authSubscription) {
       const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
         set({ session: nextSession, user: publicUser(nextSession?.user), authReady: true });
-        window.setTimeout(() => get().loadCollections(nextSession?.user?.id), 0);
+        window.setTimeout(async () => {
+          if (nextSession?.user) {
+            await Promise.allSettled([
+              mergeGuestCollection('user_favorites', GUEST_FAVORITES, nextSession.user.id),
+              mergeGuestCollection('user_watchlist', GUEST_WATCHLIST, nextSession.user.id),
+              mergeGuestSeries(nextSession.user.id),
+            ]);
+          }
+          await get().loadCollections(nextSession?.user?.id);
+        }, 0);
       });
       set({ authSubscription: listener.subscription });
     }
@@ -122,14 +169,26 @@ export const useStore = create((set, get) => ({
   loadFavorites: () => get().initializeApp(),
 
   signIn: async ({ email, password }) => {
-    if (!isSupabaseConfigured) throw new Error('Supabase no está configurado.');
+    if (!isSupabaseConfigured) {
+      if (!email || password?.length < 8) throw new Error('Ingresa un correo y una contraseña de mínimo 8 caracteres.');
+      const user = { id: `demo-${email.toLowerCase()}`, email: email.toLowerCase(), name: email.split('@')[0], demo: true };
+      writeGuest(DEMO_USER, user);
+      set({ user, session: { user }, authReady: true });
+      return { user, session: { user } };
+    }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
     return data;
   },
 
   signUp: async ({ email, password, displayName }) => {
-    if (!isSupabaseConfigured) throw new Error('Supabase no está configurado.');
+    if (!isSupabaseConfigured) {
+      if (!email || password?.length < 8 || !displayName?.trim()) throw new Error('Completa nombre, correo y una contraseña de mínimo 8 caracteres.');
+      const user = { id: `demo-${email.toLowerCase()}`, email: email.toLowerCase(), name: displayName.trim(), demo: true };
+      writeGuest(DEMO_USER, user);
+      set({ user, session: { user }, authReady: true });
+      return { user, session: { user } };
+    }
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -140,19 +199,21 @@ export const useStore = create((set, get) => ({
   },
 
   requestPasswordReset: async (email) => {
-    if (!isSupabaseConfigured) throw new Error('Supabase no está configurado.');
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (!isSupabaseConfigured) throw new Error('Modo demostración: no se envían correos. Configura Supabase para recuperar una cuenta real.');
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/acceso?mode=update` });
     if (error) throw error;
   },
 
   updatePassword: async (password) => {
+    if (!isSupabaseConfigured) throw new Error('Modo demostración: no hay una contraseña real que actualizar.');
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
   },
 
   signOut: async () => {
-    if (supabase) await supabase.auth.signOut();
-    set({ session: null, user: null, favorites: readGuest(GUEST_FAVORITES), watchlist: readGuest(GUEST_WATCHLIST) });
+    if (supabase) { const { error } = await supabase.auth.signOut(); if (error) throw error; }
+    else localStorage.removeItem(DEMO_USER);
+    set({ session: null, user: null, favorites: readGuest(GUEST_FAVORITES), watchlist: readGuest(GUEST_WATCHLIST), seriesWatchlist: readGuest(GUEST_SERIES_WATCHLIST) });
   },
 
   addToCollection: async (type, movie) => {
@@ -167,11 +228,13 @@ export const useStore = create((set, get) => ({
       writeGuest(key, next);
       return;
     }
-    const movieId = await Catalog.resolveDatabaseId(movie);
-    if (!movieId) throw new Error('Esta película todavía no está disponible en la colección.');
-    const { error } = await supabase.from(table).upsert({ user_id: userId, movie_id: movieId }, { onConflict: 'user_id,movie_id' });
-    if (error) {
-      set({ [type]: current });
+    try {
+      const movieId = await Catalog.resolveDatabaseId(movie);
+      if (!movieId) throw new Error('Esta película todavía no está disponible en la colección.');
+      const { error } = await supabase.from(table).upsert({ user_id: userId, movie_id: movieId }, { onConflict: 'user_id,movie_id' });
+      if (error) throw error;
+    } catch (error) {
+      set((state) => ({ [type]: state[type].filter((item) => String(item.id) !== String(movie.id)) }));
       throw error;
     }
   },
@@ -188,18 +251,46 @@ export const useStore = create((set, get) => ({
       writeGuest(key, next);
       return;
     }
-    const databaseId = await Catalog.resolveDatabaseId(target || { id: movieId });
-    const { error } = await supabase.from(table).delete().eq('user_id', userId).eq('movie_id', databaseId);
-    if (error) {
-      set({ [type]: current });
+    try {
+      const databaseId = await Catalog.resolveDatabaseId(target || { id: movieId });
+      if (!databaseId) throw new Error('No pudimos identificar esta película.');
+      const { error } = await supabase.from(table).delete().eq('user_id', userId).eq('movie_id', databaseId);
+      if (error) throw error;
+    } catch (error) {
+      set((state) => ({ [type]: target && !state[type].some((item) => String(item.id) === String(movieId)) ? [...state[type], target] : state[type] }));
       throw error;
     }
   },
 
-  addFavorite: (movie) => get().addToCollection('favorites', movie),
-  removeFavorite: (movieId) => get().removeFromCollection('favorites', movieId),
+  collectionAction: async (operation) => {
+    set({ collectionError: '' });
+    try { await operation(); return true; }
+    catch { set({ collectionError: 'No se pudo guardar el cambio. Revisa tu conexión o inicia sesión de nuevo.' }); return false; }
+  },
+  addFavorite: (movie) => get().collectionAction(() => get().addToCollection('favorites', movie)),
+  removeFavorite: (movieId) => get().collectionAction(() => get().removeFromCollection('favorites', movieId)),
   isFavorite: (movieId) => get().favorites.some((movie) => String(movie.id) === String(movieId)),
-  addToWatchlist: (movie) => get().addToCollection('watchlist', movie),
-  removeFromWatchlist: (movieId) => get().removeFromCollection('watchlist', movieId),
+  addToWatchlist: (movie) => get().collectionAction(() => get().addToCollection('watchlist', movie)),
+  removeFromWatchlist: (movieId) => get().collectionAction(() => get().removeFromCollection('watchlist', movieId)),
   isInWatchlist: (movieId) => get().watchlist.some((movie) => String(movie.id) === String(movieId)),
+  addSeriesToWatchlist: async (series) => {
+    const current = get().seriesWatchlist;
+    if (current.some((item) => String(item.id) === String(series.id))) return;
+    const next = [{ ...series, media_type: 'tv' }, ...current];
+    set({ seriesWatchlist: next });
+    const userId = get().user?.id;
+    if (!userId || !supabase) return writeGuest(GUEST_SERIES_WATCHLIST, next);
+    const { error } = await supabase.from('series_watchlist').upsert({ user_id: userId, tmdb_id: Number(series.id), snapshot: { ...series, media_type: 'tv' } }, { onConflict: 'user_id,tmdb_id' });
+    if (error) { set({ seriesWatchlist: current }); throw error; }
+  },
+  removeSeriesFromWatchlist: async (seriesId) => {
+    const current = get().seriesWatchlist;
+    const next = current.filter((item) => String(item.id) !== String(seriesId));
+    set({ seriesWatchlist: next });
+    const userId = get().user?.id;
+    if (!userId || !supabase) return writeGuest(GUEST_SERIES_WATCHLIST, next);
+    const { error } = await supabase.from('series_watchlist').delete().eq('user_id', userId).eq('tmdb_id', Number(seriesId));
+    if (error) { set({ seriesWatchlist: current }); throw error; }
+  },
+  isSeriesInWatchlist: (seriesId) => get().seriesWatchlist.some((item) => String(item.id) === String(seriesId)),
 }));

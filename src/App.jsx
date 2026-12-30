@@ -1,110 +1,75 @@
-import { useCallback, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import Preloader from './components/Preloader';
-import CustomCursor from './components/CustomCursor';
+import { lazy, Suspense, useEffect } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Navigation from './components/Navigation';
-import HeroSection from './components/HeroSection';
-import SynopsisSection from './components/SynopsisSection';
-import TrendingSection from './components/TrendingSection';
-import VideoGallery from './components/VideoGallery';
-import MovieFrames from './components/MovieFrames';
-import CatalogSection from './components/CatalogSection';
-import GlobalBackdrop from './components/GlobalBackdrop';
 import ScrollProgress from './components/ScrollProgress';
-import Embers from './components/Embers';
-import CastSection from './components/CastSection';
-import FavoritesGrid from './components/FavoritesGrid';
-import MovieDetail from './components/MovieDetail';
 import TrailerModal from './components/TrailerModal';
-import AuthModal from './components/AuthModal';
-import Footer from './components/Footer';
 import SmoothScroll from './components/SmoothScroll';
+import MotionDirector from './components/MotionDirector';
+import ProjectionLoader from './components/ProjectionLoader';
+import HomePage from './pages/HomePage';
+import ShowtimesPage from './pages/ShowtimesPage';
+import MoviePage from './pages/MoviePage';
+import SeatSelectionPage from './pages/SeatSelectionPage';
+import CheckoutPage from './pages/CheckoutPage';
+import AccountPage from './pages/AccountPage';
+import AuthPage from './pages/AuthPage';
+import PersonPage from './pages/PersonPage';
 import { useStore } from './store/useStore';
 
+const ExperiencesPage = lazy(() => import('./pages/ExperiencesPage'));
+const SeriesPage = lazy(() => import('./pages/SeriesPage'));
+const SeriesDetailPage = lazy(() => import('./pages/SeriesDetailPage'));
+const PeoplePage = lazy(() => import('./pages/PeoplePage'));
+
+function RouteStage({ children }) {
+  const reduced = useReducedMotion();
+  return <motion.div initial={reduced ? false : { opacity: 0, y: 18, rotateX: -3 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} exit={{ opacity: 0, y: reduced ? 0 : -12 }} transition={{ duration: reduced ? 0 : .45, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div>;
+}
+
 export default function App() {
-  const [loaded, setLoaded] = useState(false);
-  const selectedMovie = useStore((s) => s.selectedMovie);
-  const currentSection = useStore((s) => s.currentSection);
-  const showAuthModal = useStore((s) => s.showAuthModal);
-  const setShowAuthModal = useStore((s) => s.setShowAuthModal);
-  const showTrailerModal = useStore((s) => s.showTrailerModal);
-  const trailerMovie = useStore((s) => s.trailerMovie);
-  const handleReady = useCallback(() => setLoaded(true), []);
+  const location = useLocation();
+  const initializeApp = useStore((state) => state.initializeApp);
+  const showTrailerModal = useStore((state) => state.showTrailerModal);
+  const trailerMovie = useStore((state) => state.trailerMovie);
+  const trailerOrigin = useStore((state) => state.trailerOrigin);
+  const trailerMediaType = useStore((state) => state.trailerMediaType);
+  const collectionError = useStore((state) => state.collectionError);
 
-  if (!loaded) {
-    return <Preloader onReady={handleReady} />;
-  }
+  useEffect(() => { initializeApp(); }, [initializeApp]);
+  useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
 
+  const focusedFlow = location.pathname.includes('/asientos') || location.pathname.startsWith('/checkout') || location.pathname.startsWith('/acceso');
+  const immersive = !focusedFlow;
   return (
-    <div className="relative min-h-screen bg-cinema-black noise-overlay">
-      <div className="scan-line" />
-      <div className="cinematic-vignette" />
-      <CustomCursor />
-      <SmoothScroll />
-      <ScrollProgress />
-      <GlobalBackdrop />
-      <Embers />
-      <Navigation />
-
-      <AnimatePresence mode="wait" initial={false}>
-      <motion.main
-        key={currentSection}
-        className="relative z-10"
-        initial={{ opacity: 0, clipPath: 'inset(0 0 7% 0)', y: 24 }}
-        animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)', y: 0 }}
-        exit={{ opacity: 0, clipPath: 'inset(5% 0 0 0)', y: -16 }}
-        transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
-        style={{ willChange: 'transform, opacity, clip-path' }}
-      >
-        {currentSection === 'home' && (
-          <>
-            <HeroSection />
-            <SynopsisSection />
-            <TrendingSection />
-            <CastSection />
-            <VideoGallery />
-            <MovieFrames />
-          </>
-        )}
-
-        {currentSection === 'catalog' && <CatalogSection />}
-
-        {currentSection === 'cast' && (
-          <section className="relative z-10 min-h-screen pt-24 px-4 md:px-8 lg:px-16 pb-32">
-            <div className="max-w-[1600px] mx-auto">
-              <CastSection />
-            </div>
-          </section>
-        )}
-
-        {currentSection === 'collection' && (
-          <section className="relative z-10 min-h-screen pt-24 px-4 md:px-8 lg:px-16 pb-32">
-            <div className="max-w-[1600px] mx-auto">
-              <h2 className="font-display text-6xl md:text-8xl text-glow-gold mb-12 tracking-wider">
-                YOUR COLLECTION
-              </h2>
-              <FavoritesGrid />
-            </div>
-          </section>
-        )}
-      </motion.main>
-      </AnimatePresence>
-
-      <Footer />
-
-      {selectedMovie && <MovieDetail />}
-      {showTrailerModal && trailerMovie && (
-        <TrailerModal
-          isOpen={showTrailerModal}
-          onClose={() => useStore.getState().closeTrailer()}
-          movieId={trailerMovie.id}
-          movieTitle={trailerMovie.title}
-          movieBackdropPath={trailerMovie.backdrop_path}
-        />
-      )}
-      {showAuthModal && (
-        <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
-      )}
+    <div className="min-h-screen bg-cinema-black text-white">
+      {!focusedFlow && <ScrollProgress />}<SmoothScroll enabled={immersive} />{!focusedFlow && <Navigation />}
+      <MotionDirector />
+      {collectionError && <div className="collection-toast" role="status">{collectionError}<button onClick={() => useStore.setState({ collectionError: '' })} aria-label="Cerrar aviso">×</button></div>}
+      <main>
+        <AnimatePresence mode="wait" initial={false}>
+          <RouteStage key={location.pathname}>
+            <Suspense fallback={<ProjectionLoader label="PREPARANDO LA SALA" full />}>
+              <Routes location={location}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/cartelera" element={<ShowtimesPage />} />
+                <Route path="/pelicula/:id" element={<MoviePage />} />
+                <Route path="/persona/:id" element={<PersonPage />} />
+                <Route path="/personas" element={<PeoplePage />} />
+                <Route path="/series" element={<SeriesPage />} />
+                <Route path="/serie/:id" element={<SeriesDetailPage />} />
+                <Route path="/funcion/:id/asientos" element={<SeatSelectionPage />} />
+                <Route path="/checkout/:holdId" element={<CheckoutPage />} />
+                <Route path="/experiencias" element={<ExperiencesPage />} />
+                <Route path="/cuenta" element={<AccountPage />} />
+                <Route path="/acceso" element={<AuthPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </RouteStage>
+        </AnimatePresence>
+      </main>
+      {showTrailerModal && trailerMovie && <TrailerModal isOpen onClose={() => useStore.getState().closeTrailer()} isDemo={Boolean(trailerMovie.demo)} movieId={trailerMovie.id} movieTitle={trailerMovie.title || trailerMovie.name} movieBackdropPath={trailerMovie.backdrop_path} originRect={trailerOrigin} mediaType={trailerMediaType} />}
     </div>
   );
 }
