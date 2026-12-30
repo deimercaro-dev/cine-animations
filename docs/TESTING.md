@@ -1,6 +1,6 @@
 # Verificación de la experiencia
 
-[← README](../README.md) · [Arquitectura](ARCHITECTURE.md)
+[← README](../README.es.md) · [Arquitectura](ARCHITECTURE.md)
 
 ## Entorno y resultados
 
@@ -16,12 +16,16 @@ Ejecución local del 31 de agosto de 2026 con Node.js 24.18, Windows y servidor 
 | Medios | 10/10 cabeceras WebP válidas, 1.195.088 bytes en total; cinco títulos en 960/1600 px y manifiesto ligado a ID/backdrop |
 | Documentación | 111 referencias locales, 33 SVG válidos y 14 capturas comprobados con `node scripts/check-docs.mjs` |
 
+### GitHub Actions
+
+Ejecución del 30 de diciembre de 2026 sobre la unión con `develop`: lint, build y 21 unitarias correctas; 130 pruebas de navegador en Chromium, Firefox, WebKit, tablet y móvil. De ellas, 129 pasaron al primer intento y una de WebKit pasó al repetirla. Usan un catálogo fijo, sin TMDB ni Supabase reales.
+
 ## Matriz de cobertura
 
 | Área | Verificación automatizada | Límites |
 |---|---|---|
 | Scroll y cursor | Rueda sobre resumen desplaza documento; no cursor artificial; CTAs accesibles; viewport 1024×580 | No medición de ergonomía con usuarios reales |
-| Responsive | Chromium desktop, tablet 820×1180, Pixel 7, movimiento reducido y teclado | Firefox/WebKit configurados pero no ejecutados en esta iteración |
+| Responsive | Chromium desktop, tablet 820×1180, Pixel 7, movimiento reducido y teclado | Firefox y WebKit se ejecutan en GitHub Actions |
 | Descubrimiento | Navegación, búsqueda, géneros únicos, titulares, series, personas y watchlist anónima | Catálogo estable interceptado por Playwright |
 | Motion | Spotlight por clic/teclado, scroll libre, marquee avanza durante hover | No se certifican 60 FPS |
 | Portada | Fotografía decodificada, selección manual, rotación a ocho segundos, pausa fuera de vista y movimiento reducido | Las pruebas usan imágenes controladas; capturas con catálogo real |

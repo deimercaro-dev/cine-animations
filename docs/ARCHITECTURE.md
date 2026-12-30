@@ -1,6 +1,6 @@
 # Arquitectura · CINE ANIMATIONS
 
-[← README](../README.md) · [Pruebas](TESTING.md) · [Flujo Git](CONTRIBUTING.md)
+[← README](../README.es.md) · [Pruebas](TESTING.md) · [Flujo Git](CONTRIBUTING.md)
 
 ![Mapa de arquitectura](architecture.svg)
 

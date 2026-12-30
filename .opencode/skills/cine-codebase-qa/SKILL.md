@@ -2,98 +2,44 @@
 name: cine-codebase-qa
 description: >
   Use when continuing, delegating, reviewing or starting any task in the CINE
-  ANIMATIONS project (React/Vite/TMDB/GSAP). Covers repo conventions, concrete
-  verification commands (lint + build), quick reference to the animation
-  primitives, TMDB wrapper, Zustand store, and design tokens so another agent
-  can pick up work without re-exploring the codebase. Triggers on terms like
-  "CINE", "cine", "TMDB", "delegar", "film SPA", or any task inside this repo.
+  ANIMATIONS project (React/Vite/TMDB/GSAP). Covers the verification commands,
+  the pitfalls that broke the app before and how to hand work to another agent.
+  Triggers on terms like "CINE", "cine", "TMDB", "delegar", "film SPA", or any
+  task inside this repo.
 ---
 
 # CINE ANIMATIONS — Codebase & QA Reference
 
-Project-level skill. Read this to orient any agent quickly, and follow the
-verification gate before calling a task "done".
+Read [`AGENTS.md`](../../../AGENTS.md) first. It has the stack, the folder map,
+the design tokens, the environment variables and the commit rules.
 
 ## 1. Verification gate (ALWAYS, at the end)
 
-Every task finishes only when BOTH pass, from the repo root:
+Run these from the repo root. All three must pass:
 
-- `npm run lint` → **0 errors** (warnings are OK)
-- `npm run build` → succeeds (`vite build`)
+- `npm run lint` → **0 errors**
+- `npm test`
+- `npm run build`
 
-If either fails, fix it before reporting completion. Reference any changed
-code with `path/to/file:line`.
+If a screen changed, also run `npm run test:e2e`. Reference any changed code
+with `path/to/file:line`.
 
-## 2. Repo / stack snapshot
+## 2. Pitfalls (things that broke before)
 
-- React 18 + Vite 6; Vite dev on **5173**, json-server favorites API on **3001**
-  (`npm run dev` starts both via concurrently).
-- WebGL: `three` + `@react-three/fiber` + `@react-three/drei`
-- Animation: `gsap` + `ScrollTrigger`; micro-interactions with `framer-motion`
-- State: `zustand` (`src/store/useStore.js`)
-- Styling: `tailwindcss` 3.4; theme tokens in `tailwind.config.js` + `src/styles/globals.css`
-- Movies: TMDB API via `src/api/tmdb.js` (Bearer `VITE_TMDB_TOKEN`, locale `es-ES`)
-- E2E: Playwright (browsers NOT installed yet — run `npm run pw:install` first)
+- **Do not** add fixed background layers that cover sections.
+- **Do not** bring back the custom cursor or background video iframes. They were
+  removed on purpose.
+- `MovieFrames` is delicate. Preserve how it moves and pauses.
+- Some components from the previous interface are still in `src/components/` but
+  no route uses them. Check the imports before editing one.
+- The home carousel needs 10 or more films. With only the demo films it does not
+  appear.
+- The TMDB token is private. Never move it to a `VITE_` variable.
+- Never commit `.env` files or log `import.meta.env` values.
 
-## 3. Where things live
+## 3. Onboarding another agent
 
-```
-src/
-  App.jsx              # Shell; home section order
-  api/tmdb.js          # TMDB wrapper + helpers de imagen (poster/backdrop)
-  store/useStore.js    # Zustand: sections, favorites, auth, trailer modal
-  lib/animations.js    # GSAP primitives: splitWords, scrambleText, animateCounter, revealElements
-  hooks/useSectionReveal.js   # GSAP clip-path section reveal
-  utils/lerp.js        # Suavizado
-  styles/globals.css   # noise, scan-line, vignette, aurora, spotlight, embers, scroll-rail
-components/
-  animations/index.jsx # Reutilizables: Marquee, TextScramble, AnimatedCounter, Magnetic
-  HeroSection.jsx      # Hero 500vh GSAP pinnado, 5 fases (REVERTED — no re-romper)
-  Preloader.jsx        # Loader cinemático GSAP (contador + wipe)
-  GlobalBackdrop.jsx   # Video de fondo fijo (tmdb trailer, muted/loop, z-0)
-  CinematicBackdrop.jsx# Video de fondo por película (para Synopsis)
-  Embers.jsx, ScrollProgress.jsx, SectionReveal.jsx
-  SynopsisSection.jsx  # Banner rotatorio + Video + TextScramble + AnimatedCounter
-  TrendingSection.jsx, CastSection.jsx, VideoGallery.jsx
-  MovieFrames.jsx      # REVERTED a CSS original — no tocar su mecanismo
-  MovieCard3D.jsx, MovieDetail.jsx, TrailerModal.jsx
-  AuthModal.jsx, Navigation.jsx, Footer.jsx, CustomCursor.jsx, FavoritesGrid.jsx
-```
-
-## 4. Design tokens
-
-- `cinema-accent` `#c41230` (rojo), `cinema-gold` `#c9a84c`, `cinema-gray`
-  `#8b9bb4`, `cinema-black` `#0a0a0a`
-- Display font: `font-display` (Bebas Neue); mono: JetBrains Mono (`font-mono`)
-- Section store ids: `home`, `catalog`, `cast`, `collection`
-
-## 5. Adding a reusable effect
-
-- Low-level GSAP logic → `src/lib/animations.js`
-- React component wrapper → `src/components/animations/` (re-exported from `index.jsx`)
-- Wire it into sections by importing from `./animations` (e.g. `<TextScramble text={...}/>`)
-
-## 6. Pitfalls (things that broke before)
-
-- **Do not** add fixed background layers that cover sections; the user reverted
-  the top-layer attempt ("dejalo como estaba antes"). If you add a backdrop, keep
-  it `pointer-events-none`, `z-0`, and let content ride at `z-10` only where safe.
-- **HeroSection timeline** and **MovieFrames** and **App section flow** are
-  delicate/reverted code — preserve them, don't rewrite.
-- Favorites persist to json-server; keep `useStore` favorites coherent if you
-  touch state.
-- Never commit `.env` or log `import.meta.env` values.
-
-## 7. Commits (only when explicitly requested)
-
-Use `npm run commit` (gitmoji -c) for conventional+emoji messages. Before
-committing: `git status`, `git diff`, `git log --oneline -10`; stage only what
-you intend.
-
-## 8. Onboarding another agent
-
-For any delegated unit of work:
 1. Give ONE specific, bounded task.
-2. State expected verification (`npm run lint` + `npm run build`).
-3. Tell them to read `AGENTS.md` + this skill first.
+2. State the expected verification.
+3. Tell them to read `AGENTS.md` and this skill first.
 4. Ask them to report changed files with `file:line`.

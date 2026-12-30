@@ -25,7 +25,7 @@ function anchors(text) {
 }
 
 const docFiles = await walk(path.join(root, 'docs'));
-for (const file of [path.join(root, 'README.md'), ...docFiles.filter((name) => name.endsWith('.md'))]) {
+for (const file of [path.join(root, 'README.md'), path.join(root, 'README.es.md'), ...docFiles.filter((name) => name.endsWith('.md'))]) {
   const source = await readFile(file, 'utf8');
   const targets = [
     ...[...source.matchAll(/!?\[[^\]]*\]\(([^\s)]+)(?:\s+"[^"]*")?\)/g)].map((match) => match[1]),

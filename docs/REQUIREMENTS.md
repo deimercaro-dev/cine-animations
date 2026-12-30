@@ -1,6 +1,6 @@
 # Requerimientos funcionales
 
-[← README](../README.md) · [Arquitectura](ARCHITECTURE.md) · [Evidencia de pruebas](TESTING.md)
+[← README](../README.es.md) · [Arquitectura](ARCHITECTURE.md) · [Evidencia de pruebas](TESTING.md)
 
 ## Cómo leer esta matriz
 
