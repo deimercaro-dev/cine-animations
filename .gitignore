@@ -33,3 +33,4 @@ playwright/.cache/
 *.local
 .cache/
 supabase/.temp/
+.pnpm-store/

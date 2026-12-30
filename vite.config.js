@@ -54,10 +54,6 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
   plugins: [react(), tmdbLocalProxy(env.TMDB_TOKEN)],
-  test: {
-    include: ['tests/unit/**/*.test.js'],
-    environment: 'node',
-  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -66,6 +62,12 @@ export default defineConfig(({ mode }) => {
   server: {
     port: 5173,
     host: true,
+  },
+  test: {
+    environment: 'node',
+    include: ['tests/**/*.test.js'],
+    setupFiles: './tests/setup.js',
+    restoreMocks: true,
   },
   build: {
     target: 'esnext',

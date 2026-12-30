@@ -294,7 +294,6 @@ Tecnologías declaradas en [package.json](package.json); [package-lock.json](pac
 | Calidad | <img src="docs/icons/vitest.svg" width="24" alt="Vitest" /> Vitest · <img src="docs/icons/playwright.svg" width="24" alt="Playwright" /> Playwright · <img src="docs/icons/eslint.svg" width="24" alt="ESLint" /> ESLint | Unitarias, E2E y análisis estático |
 | Versiones | <img src="docs/icons/git.svg" width="24" alt="Git" /> Git · <img src="docs/icons/github.svg" width="24" alt="GitHub" /> GitHub | Features y revisión hacia `develop` |
 
-`json-server` permanece como herramienta heredada en los scripts; **no es necesario levantar el puerto 3001 para el flujo actual**. Los detalles de procedencia y licencia de los logotipos/pictogramas están en [docs/icons/README.md](docs/icons/README.md).
 
 <a id="instalacion"></a>
 
