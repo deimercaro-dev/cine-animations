@@ -5,112 +5,116 @@ proyecto. Léelo completo antes de tocar código.
 
 ## Qué es
 
-SPA premium interactiva de cine construida con **React (Vite 6) + React Three
-Fiber + GSAP ScrollTrigger + Tailwind CSS + Zustand + framer-motion +
-lucide-react + json-server**. Consume la API de **TMDB** (Bearer token) con
-locale `es-ES`. Persistencia de favoritos en `json-server` (puerto 3001).
+SPA de cine para una sede ficticia en Bogotá: descubrir películas, series y
+personas, elegir una función, escoger asientos y obtener una entrada de
+demostración. No reproduce películas ni cobra dinero.
 
-Referencias de diseño a emular (estética awwwards):
-`eszterbial.com`, `landonorris.com`, `cosmos.so`, `koncep.to`,
-`freefrontend.com/css-animations`.
+El catálogo viene de **TMDB** (`es-CO`) a través de un proxy. Sin catálogo, la
+app muestra películas de demostración. Sin Supabase, la cuenta y las reservas
+se guardan en el navegador.
 
-## Stack / dependencias claves
+## Stack
 
-Ver `package.json` para la lista exacta. Resumen:
+Ver `package.json` para las versiones exactas.
 
-- React 18, Vite 6 (`@vitejs/plugin-react`), Vite dev server en **5173**
-- `three`/`@react-three/fiber`/`@react-three/drei` — escenas WebGL
-- `gsap` + `ScrollTrigger` — animaciones scroll-driven
-- `framer-motion` — microinteracciones/modales
-- `zustand` — estado global (`src/store/useStore.js`)
-- `tailwindcss` 3.4 con tokens de color y fuentes (`tailwind.config.js`)
-- `json-server` 0.17 — API falsa de favoritos en **3001**
-- `@playwright/test` 1.62 — E2E (browsers NO instalados aún)
-- `gitmoji-cli` — commits convencionales con emoji
+- React 18 y Vite 6, servidor de desarrollo en **5173**
+- React Router: una ruta por página, varias con carga diferida
+- `gsap` y `ScrollTrigger`: portada, carrusel, entradas y scroll
+- `framer-motion`: cambio de página, menús y buscador
+- `lenis`: scroll suave en escritorio, desactivado con movimiento reducido
+- `zustand`: estado global (`src/store/useStore.js`)
+- `tailwindcss` 3.4 y hojas propias en `src/styles/`
+- `@supabase/supabase-js`: cuenta, listas y reservas (opcional)
+- Vitest y Playwright
 
-## Comandos esenciales (desde la raíz)
+`three`, `@react-three/fiber` y `@react-three/drei` siguen instalados, pero
+ninguna pantalla los usa. El carrusel 3D está hecho con GSAP y CSS.
+
+## Comandos (desde la raíz)
 
 | Comando | Uso |
 | --- | --- |
-| `npm run dev` | Levanta Vite (5173) + json-server (3001) juntos |
-| `npm run dev:vite` | Solo Vite |
-| `npm run dev:api` | Solo json-server |
-| `npm run build` | Build de producción — **debe pasar antes de terminar** |
-| `npm run lint` | ESLint flat-config sobre `src` — **0 errores requerido** (warnings permitidos) |
+| `npm run dev` | Levanta Vite en 5173 |
+| `npm run lint` | ESLint sobre `src`: **0 errores** |
+| `npm test` | Pruebas unitarias |
+| `npm run build` | Build de producción |
+| `npm run test:e2e` | Playwright (antes, `npm run pw:install`) |
+| `npm run test:all` | Todo lo anterior seguido |
+| `node scripts/check-docs.mjs` | Enlaces e imágenes de la documentación |
 | `npm run commit` | `gitmoji -c` para commits convencionales con emoji |
-| `npm run test:e2e` | Playwright (requiere `npm run pw:install` primero) |
-| `npm run pw:install` | Instala los browsers de Playwright |
 
-**Verificación obligatoria al finalizar cualquier tarea:** `npm run lint`
-(0 errores) y `npm run build` (pasa). Si ambos pasan, la tarea está completa.
+**Verificación obligatoria al finalizar cualquier tarea:** `npm run lint`,
+`npm test` y `npm run build`. Si cambia una pantalla, también las pruebas de
+Playwright. GitHub Actions ejecuta todo en cada PR hacia `develop`.
 
-## Arquitectura de carpetas (`src/`)
+## Arquitectura (`src/`)
 
 ```
-src/
-  App.jsx                 # Shell de la app; orden de secciones home
-  main.jsx                # Entry: importa index.css + styles/globals.css
-  api/tmdb.js             # Wrapper TMDB (Bearer auth, es-ES, helpers imagen)
-  store/useStore.js       # Zustand: secciones, favoritos, auth, modales
-  hooks/                  # useMouse, useMovies, useSectionReveal
-  lib/animations.js       # Primitivas GSAP: splitWords, scrambleText, counters, reveal
-  utils/lerp.js           # Lerp para suavizado
-  styles/globals.css      # Tema cinema + utilidades (noise, spotlight, aurora, etc.)
+App.jsx                 # Rutas, navegación y transición entre páginas
+main.jsx                # Entrada y hojas de estilo
+pages/                  # Una por ruta: Home, Showtimes, Movie, Series, SeriesDetail,
+                        # People, Person, Experiences, SeatSelection, Checkout, Account, Auth
 components/
-  animations/index.jsx    # Reutilizables: Marquee, TextScramble, AnimatedCounter, Magnetic
-  HeroSection.jsx         # Hero 500vh GSAP pinnado, 5 fases
-  Preloader.jsx           # Loader cinemático GSAP con contador/wipe
-  GlobalBackdrop.jsx      # Video de fondo fijo (trailer TMDB, muted/loop)
-  CinematicBackdrop.jsx   # Video de fondo por película (usado en Synopsis)
-  Embers.jsx              # Partículas (ember) CSS-driven
-  ScrollProgress.jsx      # Barra de progreso scroll en top
-  SectionReveal.jsx       # Wrapper de reveal por sección (hook useSectionReveal)
-  SynopsisSection.jsx     # Banner rotatorio con video + TextScramble + AnimatedCounter
-  TrendingSection.jsx     # Carrusel horizontal
-  CastSection.jsx         # Grid de elenco
-  VideoGallery.jsx        # "NOW PLAYING"
-  MovieFrames.jsx         # Filas de frames (revertido a CSS original; NO romper)
-  MovieCard3D.jsx         # Cartel 3D WebGL
-  MovieDetail.jsx         # Detalle + PLAY abre trailer
-  TrailerModal.jsx        # Modal de trailer
-  AuthModal.jsx           # Login/registro (Scramble en título)
-  Navigation.jsx, Footer.jsx, CustomCursor.jsx, FavoritesGrid.jsx
+  RotatingHero.jsx      # Portada: hasta cinco películas, cada 8 s, con pausa
+  SpotlightDeck.jsx     # Carrusel 3D de pósteres
+  DiscoveryRails.jsx    # Filas de recomendaciones
+  CinemaExplorer.jsx    # Géneros y talento
+  MovieFrames.jsx       # Carriles de fotogramas del final
+  EditorialBackdrop.jsx # Fondos fotográficos
+  TrailerModal.jsx      # Enlace al tráiler en YouTube, sin iframe
+  CinemaTicket.jsx      # Entrada digital
+  Navigation.jsx, SearchPalette.jsx, CinemaFooter.jsx, SmoothScroll.jsx
+api/tmdb.js             # Cliente TMDB: proxy de Vite en desarrollo, Edge Function en producción
+api/catalog.js          # Películas, series y personas normalizadas
+api/cinema.js           # Catálogo de la cartelera, con respaldo de demostración
+api/booking.js          # Funciones, asientos, retenciones y compras
+data/cinema.js          # Formatos, precios y películas de demostración
+store/useStore.js       # Sesión, listas, historial y tráiler
+utils/                  # Reglas del carrusel, filtros y tráileres
 ```
 
-## Temas y tokens de diseño
+Fuera de `src/`: `supabase/functions/tmdb-proxy`, `supabase/migrations`,
+`tests/unit`, `tests/*.spec.js` y `docs/`.
 
-- Acento `#c41230` (clase `cinema-accent`), dorado `#c9a84c` (`cinema-gold`),
-  gris-azul `#8b9bb4` (`cinema-gray`), fondo `#0a0a0a` (`cinema-black`)
-- Tipografías: display "Bebas Neue" (`font-display`), Inter, JetBrains Mono
-- IDs de sección (store): `home`, `catalog`, `cast`, `collection`
+Quedan componentes de la interfaz anterior que ninguna ruta usa, como
+`HeroSection`, `CatalogSection`, `AuthModal` o `CinematicCanvas`. Antes de
+editar uno, comprueba que se importe desde `App.jsx` o desde una página.
 
-## Env / secretos
+## Tokens de diseño
 
-- `.env` está gitignoreado; `.env.example` está commiteado. Usa
-  `VITE_TMDB_TOKEN`, `VITE_TMDB_API_KEY`, `VITE_JSON_SERVER_URL`.
-- **Nunca commitees tokens ni claves.** No loguees valores de `import.meta.env`.
+- Acento `#c41230` (`cinema-accent`), dorado `#c9a84c` (`cinema-gold`),
+  gris azulado `#8b9bb4` (`cinema-gray`), fondo `#0a0a0a` (`cinema-black`)
+- Tipografías: Bebas Neue (`font-display`), Inter y JetBrains Mono
 
-## Reglas de estilo de código
+## Entorno y secretos
+
+- `.env` y `.env.local` no se suben; `.env.example` sí.
+- `TMDB_TOKEN` es privado: solo lo leen el proxy de Vite y la Edge Function.
+- `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_TMDB_IMAGE_BASE`
+  son públicas: todo lo que empieza por `VITE_` llega al navegador.
+- **Nunca subas tokens ni claves.** No escribas valores de `import.meta.env` en
+  la consola.
+
+## Reglas de código
 
 - NO agregar comentarios salvo que el usuario lo pida.
-- Seguir las convenciones existentes (componentes en `src/components/`, hooks
-  en `src/hooks/`, primitivas GSAP reutilizables en `src/components/animations/`).
-- Para nuevo efecto reutilizable: exponerlo desde `src/components/animations/`
-  y la lógica de bajo nivel en `src/lib/animations.js`.
-- Respetar los elementos revertidos (Hero timeline, MovieFrames, App section
-  flow) — el usuario pidió "dejalo como estaba antes" para eso; NO re-romperlos
-  introduciendo fondos fijos que tapen secciones.
+- Seguir las convenciones existentes de `pages/`, `components/`, `api/` y `utils/`.
+- Toda animación debe limpiar su contexto GSAP y respetar
+  `prefers-reduced-motion`.
+- No añadir fondos fijos que tapen secciones, ni iframes de video de fondo, ni
+  cursor artificial: se quitaron a propósito.
+- Asientos y compra mantienen el scroll normal del navegador.
 
 ## Git
 
-- Repo git local (rama master). Requiere commits **convencionales + emoji**:
-  usa `npm run commit` (gitmoji-cli).
+- `develop` es la rama principal. Cada cambio sale de ella y vuelve con un PR.
+- Commits **convencionales con emoji**: `npm run commit`.
 - Hacer commit SOLO cuando el usuario lo pida explícitamente.
-- Antes de commit: revisa `git status`, `git diff`, `git log --oneline -10`.
+- Antes de commit: revisa `git status`, `git diff` y `git log --oneline -10`.
 
 ## Delegar trabajo a otro agente
 
-1. Define una tarea específica y acotada (una sola unidad de trabajo).
-2. Ejecuta `npm run lint` y `npm run build` antes y después.
-3. Comunica el estado al usuario con archivo:línea cuando refieras código.
-4. Si tocas fidedeps/estado, verifica que `store/useStore.js` siga coherente.
+1. Define una tarea específica y acotada.
+2. Ejecuta la verificación antes y después.
+3. Comunica el estado con archivo:línea cuando menciones código.
+4. Si tocas el estado, comprueba que `store/useStore.js` siga coherente.

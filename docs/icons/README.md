@@ -1,6 +1,6 @@
 # Iconos SVG de la documentación
 
-[← README del proyecto](../../README.md)
+[← README del proyecto](../../README.es.md)
 
 Todos los iconos son archivos locales. Se incluyen nombres de tecnología y texto alternativo para no depender únicamente del color o de reconocer una marca.
 

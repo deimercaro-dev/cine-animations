@@ -1,6 +1,6 @@
 # Desarrollo por features
 
-[← README](../README.md)
+[← README](../README.es.md)
 
 `develop` es la rama base de integración y la predeterminada del repositorio. Las nuevas features parten de ella y se proponen mediante PR con **base `develop`**. `master` se conserva; cambiar la rama predeterminada no fusiona ni elimina ramas.
 
